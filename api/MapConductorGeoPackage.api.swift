@@ -50,7 +50,103 @@ public struct GeoPackageError : Swift::Error, Swift::CustomStringConvertible, Fo
   final public func spatialRefSys(_ srsId: Swift::Int64) -> MapConductorGeoPackage::GeoPackageSpatialRefSys?
   final public func tileTables() -> [MapConductorGeoPackage::GeoPackageContent]
   final public func tilePyramid(_ tableName: Swift::String? = nil) throws -> MapConductorGeoPackage::GeoPackageTilePyramid
+  final public func featureTables() -> [MapConductorGeoPackage::GeoPackageContent]
+  final public func geometryColumn(_ tableName: Swift::String) -> MapConductorGeoPackage::GeoPackageGeometryColumn?
+  final public func featureTable(_ tableName: Swift::String? = nil) throws -> MapConductorGeoPackage::GeoPackageFeatureTable
   final public func close()
+  @objc deinit
+}
+public enum GeoPackagePropertyValue : Swift::Equatable, Swift::Hashable, Swift::Sendable {
+  case null
+  case text(Swift::String)
+  case integer(Swift::Int64)
+  case real(Swift::Double)
+  case boolean(Swift::Bool)
+  public static func == (a: MapConductorGeoPackage::GeoPackagePropertyValue, b: MapConductorGeoPackage::GeoPackagePropertyValue) -> Swift::Bool
+  public func hash(into hasher: inout Swift::Hasher)
+  public var hashValue: Swift::Int {
+    get
+  }
+}
+public struct GeoPackageFeature : Swift::Equatable, Swift::Sendable {
+  public let id: Swift::Int64
+  public let geometry: MapConductorGeoPackage::GeoPackageGeometry?
+  public let properties: [(name: Swift::String, value: MapConductorGeoPackage::GeoPackagePropertyValue)]
+  public subscript(name: Swift::String) -> MapConductorGeoPackage::GeoPackagePropertyValue? {
+    get
+  }
+  public static func == (a: MapConductorGeoPackage::GeoPackageFeature, b: MapConductorGeoPackage::GeoPackageFeature) -> Swift::Bool
+}
+public struct GeoPackageLonLatBounds : Swift::Equatable, Swift::Sendable {
+  public let west: Swift::Double
+  public let south: Swift::Double
+  public let east: Swift::Double
+  public let north: Swift::Double
+  public init(west: Swift::Double, south: Swift::Double, east: Swift::Double, north: Swift::Double)
+  public static func == (a: MapConductorGeoPackage::GeoPackageLonLatBounds, b: MapConductorGeoPackage::GeoPackageLonLatBounds) -> Swift::Bool
+}
+public struct GeoPackageGeometryColumn : Swift::Equatable, Swift::Sendable {
+  public let tableName: Swift::String
+  public let columnName: Swift::String
+  public let geometryTypeName: Swift::String
+  public let srsId: Swift::Int64
+  public static func == (a: MapConductorGeoPackage::GeoPackageGeometryColumn, b: MapConductorGeoPackage::GeoPackageGeometryColumn) -> Swift::Bool
+}
+@_hasMissingDesignatedInitializers final public class GeoPackageFeatureTable : @unchecked Swift::Sendable {
+  final public let content: MapConductorGeoPackage::GeoPackageContent
+  final public let geometryColumn: MapConductorGeoPackage::GeoPackageGeometryColumn
+  final public let attributeColumns: [MapConductorGeoPackage::SqliteColumn]
+  final public let spatialIndex: MapConductorGeoPackage::GeoPackageRTree?
+  final public let bounds: MapConductorGeoPackage::GeoPackageLonLatBounds?
+  final public let estimatedCount: Swift::Int64?
+  final public var tableName: Swift::String {
+    get
+  }
+  final public func features(in area: MapConductorGeoPackage::GeoPackageLonLatBounds? = nil) throws -> [MapConductorGeoPackage::GeoPackageFeature]
+  @objc deinit
+}
+public struct GeoPackagePosition : Swift::Equatable, Swift::Sendable {
+  public let x: Swift::Double
+  public let y: Swift::Double
+  public init(_ x: Swift::Double, _ y: Swift::Double)
+  public static func == (a: MapConductorGeoPackage::GeoPackagePosition, b: MapConductorGeoPackage::GeoPackagePosition) -> Swift::Bool
+}
+public struct GeoPackageEnvelope : Swift::Equatable, Swift::Sendable {
+  public let minX: Swift::Double
+  public let maxX: Swift::Double
+  public let minY: Swift::Double
+  public let maxY: Swift::Double
+  public init(minX: Swift::Double, maxX: Swift::Double, minY: Swift::Double, maxY: Swift::Double)
+  public func meets(_ other: MapConductorGeoPackage::GeoPackageEnvelope) -> Swift::Bool
+  public static func == (a: MapConductorGeoPackage::GeoPackageEnvelope, b: MapConductorGeoPackage::GeoPackageEnvelope) -> Swift::Bool
+}
+indirect public enum GeoPackageGeometry : Swift::Equatable, Swift::Sendable {
+  case point(MapConductorGeoPackage::GeoPackagePosition)
+  case multiPoint([MapConductorGeoPackage::GeoPackagePosition])
+  case lineString([MapConductorGeoPackage::GeoPackagePosition])
+  case multiLineString([[MapConductorGeoPackage::GeoPackagePosition]])
+  case polygon([[MapConductorGeoPackage::GeoPackagePosition]])
+  case multiPolygon([[[MapConductorGeoPackage::GeoPackagePosition]]])
+  case geometryCollection([MapConductorGeoPackage::GeoPackageGeometry])
+  public func forEachPosition(_ visit: (MapConductorGeoPackage::GeoPackagePosition) -> Swift::Void)
+  public func mapPositions(_ map: (MapConductorGeoPackage::GeoPackagePosition) -> MapConductorGeoPackage::GeoPackagePosition) -> MapConductorGeoPackage::GeoPackageGeometry
+  public func envelope() -> MapConductorGeoPackage::GeoPackageEnvelope?
+  public static func decode(_ blob: Foundation::Data) throws -> MapConductorGeoPackage::DecodedGeoPackageGeometry
+  public static func == (a: MapConductorGeoPackage::GeoPackageGeometry, b: MapConductorGeoPackage::GeoPackageGeometry) -> Swift::Bool
+}
+public struct DecodedGeoPackageGeometry : Swift::Equatable, Swift::Sendable {
+  public let srsId: Swift::Int
+  public let envelope: MapConductorGeoPackage::GeoPackageEnvelope?
+  public let geometry: MapConductorGeoPackage::GeoPackageGeometry?
+  public static func == (a: MapConductorGeoPackage::DecodedGeoPackageGeometry, b: MapConductorGeoPackage::DecodedGeoPackageGeometry) -> Swift::Bool
+}
+@_hasMissingDesignatedInitializers final public class GeoPackageRTree : @unchecked Swift::Sendable {
+  final public let depth: Swift::Int
+  final public let rootCells: Swift::Int
+  final public let capacity: Swift::Int
+  public static func open(database: MapConductorGeoPackage::SqliteDatabase, table: Swift::String, column: Swift::String) throws -> MapConductorGeoPackage::GeoPackageRTree?
+  final public func estimateCount() -> Swift::Double
+  final public func search(_ box: MapConductorGeoPackage::GeoPackageEnvelope) throws -> [Swift::Int64]
   @objc deinit
 }
 @_Concurrency::MainActor @preconcurrency public struct GeoPackageRasterLayer : MapConductorCore::ViewBasedMapOverlay, Swift::Identifiable {
@@ -154,6 +250,32 @@ public struct GeoPackageLatLngBounds : Swift::Equatable, Swift::Sendable {
   final public func getTile(z: Swift::Int, x: Swift::Int, y: Swift::Int) throws -> Foundation::Data?
   @objc deinit
 }
+public struct GeoPackageSkippedTable : Swift::Equatable, Swift::Sendable {
+  public let tableName: Swift::String
+  public let reason: Swift::String
+  public static func == (a: MapConductorGeoPackage::GeoPackageSkippedTable, b: MapConductorGeoPackage::GeoPackageSkippedTable) -> Swift::Bool
+}
+@_hasMissingDesignatedInitializers final public class GeoPackageVectorTiles : @unchecked Swift::Sendable {
+  public static let tileExtent: Swift::Int
+  final public let tables: [MapConductorGeoPackage::GeoPackageFeatureTable]
+  final public let skipped: [MapConductorGeoPackage::GeoPackageSkippedTable]
+  public static func open(_ geoPackage: MapConductorGeoPackage::GeoPackage, tables: [Swift::String]? = nil) throws -> MapConductorGeoPackage::GeoPackageVectorTiles
+  final public var layerNames: [Swift::String] {
+    get
+  }
+  final public var minZoom: Swift::Int {
+    get
+  }
+  final public var maxZoom: Swift::Int {
+    get
+  }
+  final public func minZoom(of table: Swift::String) -> Swift::Int?
+  final public var bounds: MapConductorGeoPackage::GeoPackageLonLatBounds? {
+    get
+  }
+  final public func tile(z: Swift::Int, x: Swift::Int, y: Swift::Int, layers: [Swift::String]? = nil) throws -> Foundation::Data
+  @objc deinit
+}
 public struct SqliteRow : Swift::Sendable {
   public let rowid: Swift::Int64
   public let values: [Swift::String : MapConductorGeoPackage::SqliteValue]
@@ -195,6 +317,7 @@ public struct SqliteFileHeader : Swift::Equatable, Swift::Sendable {
   public let pageCount: Swift::Int64?
   public let textEncoding: MapConductorGeoPackage::SqliteTextEncoding
   public let wal: Swift::Bool
+  public let changeCounter: Swift::Int64
   public static func == (a: MapConductorGeoPackage::SqliteFileHeader, b: MapConductorGeoPackage::SqliteFileHeader) -> Swift::Bool
 }
 public enum SqliteValue : Swift::Equatable, Swift::Hashable, Swift::Sendable {
