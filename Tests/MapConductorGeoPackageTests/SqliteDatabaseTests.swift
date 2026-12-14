@@ -170,6 +170,18 @@ final class SqliteDatabaseTests: XCTestCase {
         XCTAssertEqual(try db.rows("t").map { $0["a"] }, [.integer(1), .integer(2)])
     }
 
+    func testChangeCounterGoesUpWithEveryWriteSoItCanKeyCaches() throws {
+        var counters: [Int64] = []
+        for writes in [1, 2, 5] {
+            let fixture = try SqliteFixture(pageSize: 4096)
+            defer { fixture.remove() }
+            try fixture.exec("CREATE TABLE t (a)")
+            for i in 1 ..< writes { try fixture.exec("INSERT INTO t VALUES (\(i))") }
+            counters.append(try SqliteDatabase.open(source: MemorySource(try fixture.bytes)).header.changeCounter)
+        }
+        XCTAssertTrue(counters[0] > 0 && counters[0] < counters[1] && counters[1] < counters[2], "\(counters)")
+    }
+
     func testFileThatIsNotSqliteIsRefused() {
         var bytes = Data("PMTiles".utf8)
         bytes.append(Data(count: 200))

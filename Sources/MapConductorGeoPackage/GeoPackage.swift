@@ -55,6 +55,7 @@ public final class GeoPackage: @unchecked Sendable {
     public let database: SqliteDatabase
     private let contentRows: [GeoPackageContent]
     private let srs: [Int64: GeoPackageSpatialRefSys]
+    private let geometryColumnRows: [GeoPackageGeometryColumn]
 
     private init(database: SqliteDatabase) throws {
         guard database.table("gpkg_contents") != nil, database.table("gpkg_spatial_ref_sys") != nil else {
@@ -91,6 +92,18 @@ public final class GeoPackage: @unchecked Sendable {
             )
         }
         self.srs = srs
+        if database.table("gpkg_geometry_columns") != nil {
+            geometryColumnRows = try database.rows("gpkg_geometry_columns").map { row in
+                GeoPackageGeometryColumn(
+                    tableName: row["table_name"].string ?? "",
+                    columnName: row["column_name"].string ?? "",
+                    geometryTypeName: row["geometry_type_name"].string ?? "GEOMETRY",
+                    srsId: row["srs_id"].int64 ?? 0
+                )
+            }
+        } else {
+            geometryColumnRows = []
+        }
     }
 
     /**
@@ -192,6 +205,38 @@ public final class GeoPackage: @unchecked Sendable {
             srs: srs[srsId],
             set: bounds,
             matrices: matrices
+        )
+    }
+
+    /// The feature tables: every content with a geometry column.
+    public func featureTables() -> [GeoPackageContent] {
+        contentRows.filter { geometryColumn($0.tableName) != nil }
+    }
+
+    /// The row of `gpkg_geometry_columns` for `tableName`, or nil.
+    public func geometryColumn(_ tableName: String) -> GeoPackageGeometryColumn? {
+        geometryColumnRows.first { $0.tableName.lowercased() == tableName.lowercased() }
+    }
+
+    /**
+     The feature table `tableName`, or the first feature table when it is nil.
+     Reads the root of its spatial index: call it off the main thread.
+
+     - Throws: ``GeoPackageError`` when there is no such table, or its
+       features are in a system the map cannot show as it is
+     */
+    public func featureTable(_ tableName: String? = nil) throws -> GeoPackageFeatureTable {
+        let tables = featureTables()
+        let found = tableName.map { name in tables.first { $0.tableName.lowercased() == name.lowercased() } }
+            ?? tables.first
+        guard let content = found, let column = geometryColumn(content.tableName) else {
+            throw GeoPackageError(tableName.map { "no feature table named \($0)" } ?? "the GeoPackage has no feature table")
+        }
+        return try GeoPackageFeatureTable.create(
+            database: database,
+            content: content,
+            geometryColumn: column,
+            srs: srs[column.srsId]
         )
     }
 

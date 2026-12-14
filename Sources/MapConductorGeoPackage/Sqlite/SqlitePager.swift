@@ -11,6 +11,9 @@ public struct SqliteFileHeader: Equatable, Sendable {
     public let textEncoding: SqliteTextEncoding
     /// The file was last written in WAL mode; changes not yet checkpointed are not in it.
     public let wal: Bool
+    /// Goes up whenever the file is written outside WAL mode: a cheap way to
+    /// tell one version of a file from the next, for cache keys.
+    public let changeCounter: Int64
 }
 
 private let magic = Array("SQLite format 3\u{0}".utf8)
@@ -45,7 +48,8 @@ func parseSqliteHeader(_ bytes: [UInt8]) throws -> SqliteFileHeader {
         usableSize: pageSize - reserved,
         pageCount: pageCount,
         textEncoding: textEncoding,
-        wal: readVersion == 2
+        wal: readVersion == 2,
+        changeCounter: bytes.u32(24)
     )
 }
 
