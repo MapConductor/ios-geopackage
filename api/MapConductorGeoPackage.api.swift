@@ -149,7 +149,7 @@ public struct DecodedGeoPackageGeometry : Swift::Equatable, Swift::Sendable {
   final public func search(_ box: MapConductorGeoPackage::GeoPackageEnvelope) throws -> [Swift::Int64]
   @objc deinit
 }
-@_Concurrency::MainActor @preconcurrency public struct GeoPackageRasterLayer : MapConductorCore::ViewBasedMapOverlay, Swift::Identifiable {
+@_Concurrency::MainActor @preconcurrency public struct GeoPackageRasterLayer : MapConductorSwiftUI::ViewBasedMapOverlay, Swift::Identifiable {
   @_Concurrency::MainActor @preconcurrency public let id: Swift::String
   @_Concurrency::MainActor @preconcurrency public init(_ state: MapConductorGeoPackage::GeoPackageRasterLayerState)
   @_Concurrency::MainActor @preconcurrency public init(state: MapConductorGeoPackage::GeoPackageRasterLayerState)
@@ -157,7 +157,7 @@ public struct DecodedGeoPackageGeometry : Swift::Equatable, Swift::Sendable {
   @_Concurrency::MainActor @preconcurrency public var body: some SwiftUICore::View {
     get
   }
-  @_Concurrency::MainActor @preconcurrency public func append(to content: inout MapConductorCore::MapViewContent)
+  @_Concurrency::MainActor @preconcurrency public func append(to content: inout MapConductorSwiftUI::MapViewContent)
   public typealias Body = @_opaqueReturnTypeOf("$s22MapConductorGeoPackage0cD11RasterLayerV4bodyQrvp", 0) __
   public typealias ID = Swift::String
 }
@@ -195,11 +195,11 @@ final public class GeoPackageRasterLayerState : Combine::ObservableObject {
   final public func close()
   public typealias ObjectWillChangePublisher = Combine::ObservableObjectPublisher
 }
-final public class GeoPackageTileProvider : MapConductorCore::TileProvider {
+final public class GeoPackageTileProvider : MapConductorFoundation::TileProvider {
   final public let pyramid: MapConductorGeoPackage::GeoPackageTilePyramid
   public init(pyramid: MapConductorGeoPackage::GeoPackageTilePyramid) throws
-  final public func renderTile(request: MapConductorCore::TileRequest) -> Foundation::Data?
-  final public func renderTile(request: MapConductorCore::TileRequest, isCancelled _: () -> Swift::Bool) throws -> Foundation::Data?
+  final public func renderTile(request: MapConductorFoundation::TileRequest) -> Foundation::Data?
+  final public func renderTile(request: MapConductorFoundation::TileRequest, isCancelled _: () -> Swift::Bool) throws -> Foundation::Data?
   @objc deinit
 }
 public struct GeoPackageTileMatrix : Swift::Equatable, Swift::Sendable {
