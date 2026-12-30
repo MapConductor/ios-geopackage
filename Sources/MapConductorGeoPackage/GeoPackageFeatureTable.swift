@@ -267,6 +267,23 @@ public final class GeoPackageFeatureTable: @unchecked Sendable {
     }
 
     /**
+     The features a click at a point hits, at the camera's `zoom`: inside a
+     polygon, or within `tolerancePx` of a line, a point or an outline (see
+     ``geoPackageGeometryHit(_:longitude:latitude:zoom:tolerancePx:)``). Reads
+     only the index nodes and rows near the point. In the table's row order:
+     the last is drawn on top.
+
+     - Throws: when the file cannot be read now
+     */
+    public func featuresAt(longitude: Double, latitude: Double, zoom: Double, tolerancePx: Double) throws -> [GeoPackageFeature] {
+        let near = try features(in: geoPackageClickBox(longitude: longitude, latitude: latitude, zoom: zoom, tolerancePx: tolerancePx))
+        return near.filter { feature in
+            guard let geometry = feature.geometry else { return false }
+            return geoPackageGeometryHit(geometry, longitude: longitude, latitude: latitude, zoom: zoom, tolerancePx: tolerancePx)
+        }
+    }
+
+    /**
      A row as a feature; nil when a box is given and the geometry's own extent
      misses it (the index's boxes are a little generous).
      */

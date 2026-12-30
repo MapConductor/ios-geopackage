@@ -622,6 +622,57 @@ final class GeoPackageFeaturesTests: XCTestCase {
         XCTAssertGreaterThan(try tiles.tile(z: 16, x: 58211, y: 25806).count, 0)
     }
 
+    func testAClickWhatItHitsOnScreenAndTheFeaturesAtAPoint() throws {
+        // Zoom 16 near Tokyo: 1 px is about 0.0000215 degrees of longitude.
+        let z = 16.0
+        let px = 360 / (256 * pow(2, z))
+        func square(_ x: Double, _ y: Double, _ d: Double) -> [GeoPackagePosition] {
+            [p(x - d, y - d), p(x + d, y - d), p(x + d, y + d), p(x - d, y + d), p(x - d, y - d)]
+        }
+        func hit(_ g: GeoPackageGeometry, _ lon: Double, _ lat: Double, _ zoom: Double = z) -> Bool {
+            geoPackageGeometryHit(g, longitude: lon, latitude: lat, zoom: zoom, tolerancePx: 8)
+        }
+        let polygon = GeoPackageGeometry.polygon([square(139.7, 35.68, 0.001), square(139.7, 35.68, 0.0003)])
+        let line = GeoPackageGeometry.lineString([p(139.71, 35.68), p(139.712, 35.68)])
+        let point = GeoPackageGeometry.point(p(139.72, 35.68))
+        // Inside the polygon, not in its hole; near the outline counts, from outside too.
+        XCTAssertTrue(hit(polygon, 139.7006, 35.68))
+        XCTAssertFalse(hit(polygon, 139.7, 35.68))
+        XCTAssertTrue(hit(polygon, 139.701 + 5 * px, 35.68))
+        XCTAssertFalse(hit(polygon, 139.701 + 12 * px, 35.68))
+        // Lines and points: within the tolerance, in screen pixels.
+        XCTAssertTrue(hit(line, 139.711, 35.68 + 6 * px * 0.81))
+        XCTAssertFalse(hit(line, 139.711, 35.68 + 12 * px))
+        XCTAssertTrue(hit(point, 139.72 + 7 * px, 35.68))
+        XCTAssertFalse(hit(point, 139.72 + 9 * px, 35.68))
+        // The same distance in degrees is further on screen at a higher zoom.
+        XCTAssertFalse(hit(point, 139.72 + 7 * px, 35.68, z + 1))
+        XCTAssertTrue(hit(.geometryCollection([line, point]), 139.72, 35.68))
+        let box = geoPackageClickBox(longitude: 139.72, latitude: 35.68, zoom: z, tolerancePx: 8)
+        XCTAssertTrue(abs(box.east - box.west - 16 * px) < 1e-12 && box.north > 35.68 && box.south < 35.68, "\(box)")
+
+        let rows = [polygon, line, point, .point(p(139.72 + 3 * px, 35.68))].enumerated().map { i, geometry in
+            Row(geometry: geometry, blob: gpb(geometry), name: "f\(i + 1)")
+        }
+        let fixture = try build { db in
+            try featureTable(db, "indexed", rows)
+            try featureTable(db, "plain", rows, index: false)
+        }
+        defer { fixture.remove() }
+        let gp = try open(fixture)
+        for name in ["indexed", "plain"] {
+            let table = try gp.featureTable(name)
+            func at(_ lon: Double, _ lat: Double) throws -> [GeoPackageFeature] {
+                try table.featuresAt(longitude: lon, latitude: lat, zoom: z, tolerancePx: 8)
+            }
+            XCTAssertEqual(try at(139.7006, 35.68).map { $0["name"] }, [.text("f1")], name)
+            XCTAssertEqual(try at(139.7, 35.68).map(\.id), [], name)
+            // Two points close together: both, in row order (the last is drawn on top).
+            XCTAssertEqual(try at(139.72 + px, 35.68).map(\.id), [3, 4], name)
+            XCTAssertEqual(try at(139.711, 35.68).map(\.id), [2], name)
+        }
+    }
+
     /// Real GeoPackages, when given: TEST_RUNNER_GEOPACKAGE_FIXTURE=<dir>
     func testRealGeoPackagesEveryRTreeSearchAgreesWithSqlite() throws {
         let dir = ProcessInfo.processInfo.environment["GEOPACKAGE_FIXTURE"] ?? ""
