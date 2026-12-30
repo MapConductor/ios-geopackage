@@ -103,6 +103,7 @@ public struct GeoPackageGeometryColumn : Swift::Equatable, Swift::Sendable {
     get
   }
   final public func features(in area: MapConductorGeoPackage::GeoPackageLonLatBounds? = nil) throws -> [MapConductorGeoPackage::GeoPackageFeature]
+  final public func featuresAt(longitude: Swift::Double, latitude: Swift::Double, zoom: Swift::Double, tolerancePx: Swift::Double) throws -> [MapConductorGeoPackage::GeoPackageFeature]
   @objc deinit
 }
 public struct GeoPackagePosition : Swift::Equatable, Swift::Sendable {
@@ -140,6 +141,8 @@ public struct DecodedGeoPackageGeometry : Swift::Equatable, Swift::Sendable {
   public let geometry: MapConductorGeoPackage::GeoPackageGeometry?
   public static func == (a: MapConductorGeoPackage::DecodedGeoPackageGeometry, b: MapConductorGeoPackage::DecodedGeoPackageGeometry) -> Swift::Bool
 }
+public func geoPackageGeometryHit(_ geometry: MapConductorGeoPackage::GeoPackageGeometry, longitude: Swift::Double, latitude: Swift::Double, zoom: Swift::Double, tolerancePx: Swift::Double) -> Swift::Bool
+public func geoPackageClickBox(longitude: Swift::Double, latitude: Swift::Double, zoom: Swift::Double, tolerancePx: Swift::Double) -> MapConductorGeoPackage::GeoPackageLonLatBounds
 @_hasMissingDesignatedInitializers final public class GeoPackageRTree : @unchecked Swift::Sendable {
   final public let depth: Swift::Int
   final public let rootCells: Swift::Int
